@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -eu
+
+debug=()
+if [[ ${1:-} == --debug ]]; then
+    port=${GDB_PORT:-1234}
+    if [[ ! $port =~ ^[0-9]{1,5}$ ]] || ((10#$port < 1 || 10#$port > 65535)); then
+        printf 'unix: bad GDB_PORT %s\n' "$port" >&2
+        exit 2
+    fi
+    debug=(-S -gdb "tcp:127.0.0.1:$port")
+    shift
+fi
+if [[ $# != 1 ]]; then
+    printf 'usage: platform/qemu [--debug] ELF\n' >&2
+    exit 2
+fi
+
+status=0
+"${QEMU:-qemu-system-i386}" -machine pc,accel=tcg -display none \
+    -monitor none -serial stdio -no-reboot \
+    -device isa-debug-exit,iobase=0xf4,iosize=4 \
+    "${debug[@]}" -kernel "$1" || status=$?
+
+if ((status >= 65 && status <= 95 && status % 2 == 1)); then
+    status=$((status / 2 - 32))
+fi
+exit "$status"

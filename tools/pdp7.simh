@@ -1,0 +1,13 @@
+; The paper tape boot reads Unix from the fixed-head disk.
+set cpu 8k
+set cpu eae
+set cpu history=100
+set tti unix
+set rb enabled
+attach rb image.fs
+set g2in enabled
+set lpt disabled
+set drm disabled
+set dt disabled
+load boot.rim 010000
+go

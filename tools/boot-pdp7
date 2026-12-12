@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+simulator=$1
+image=$2
+run=$(mktemp -d "${TMPDIR:-/tmp}/unix-pdp7.XXXXXXXX")
+trap 'rm -rf -- "$run"' EXIT
+cp -- "$image"/image.fs "$image"/boot.rim tools/pdp7.simh "$run/"
+cd -- "$run"
+# SIMH makes Ctrl-E the terminal's interrupt key. Give that key to the
+# simulator's own terminal so it stops the guest without signaling make.
+PDP7_SIMULATOR="$simulator" script -qefc 'exec "$PDP7_SIMULATOR" pdp7.simh' /dev/null

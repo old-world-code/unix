@@ -1,0 +1,20 @@
+make                          Fetch the scans' transcription and build both ports.
+make source                   Fetch the pinned PDP-7 source into pdp7/.
+make build TARGET=x86         Build one version.
+make boot TARGET=x86          Run one version.
+make debug TARGET=x86         Start QEMU paused for GDB.
+make attach TARGET=x86        Attach GDB to the waiting QEMU.
+make show AT=s8:coldentry     Read a PDP-7 label and find it in both ports.
+make check                    Boot and exercise all three modern builds.
+make clean                    Remove the three modern builds.
+
+bin/unix build|boot [c|c-qemu|x86|pdp7]
+bin/unix debug [c|c-qemu|x86]
+bin/unix attach c-qemu|x86
+bin/unix show file[:label]
+bin/unix targets [build|boot|debug|attach]
+bin/unix source|check|clean|help
+
+c is the default. It runs in your terminal, including under GDB.
+pdp7 builds and boots the historical restoration under SIMH.
+source bin/unix.bash           Load Bash completion.

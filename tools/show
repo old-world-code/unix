@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ! ${1:-} =~ ^([a-z][a-z0-9]*)(\.s)?(:([.a-zA-Z_0-9]+))?$ ]]; then
+    printf 'Use a file or file:label, e.g. s8:coldentry\n' >&2
+    exit 2
+fi
+
+stem=${BASH_REMATCH[1]}
+label=${BASH_REMATCH[4]}
+original=pdp7/$stem.s
+c=unix-in-c/$stem.c
+x86=unix-in-x86/$stem.S
+
+if [[ ! -f $original ]]; then
+    printf 'No file named %s in pdp7/\n' "$stem.s" >&2
+    exit 1
+fi
+
+if [[ ! $label ]]; then
+    printf '%s\n\n' "$original"
+    nl -ba "$original"
+    for file in "$c" "$x86"; do
+        [[ ! -f $file ]] || printf '\n%s\n' "$file"
+    done
+    exit 0
+fi
+
+# A PDP-7 label can share a line with another label or with code.
+line=$(awk -v name="$label" '
+    /^[ \t]*"/ { next }
+    {
+        rest = $0
+        while (match(rest, /^[ \t]*[.a-zA-Z_0-9]+:/)) {
+            word = substr(rest, 1, RLENGTH)
+            gsub(/[ \t:]/, "", word)
+            if (word == name) { print NR; exit }
+            rest = substr(rest, RLENGTH + 1)
+        }
+    }
+' "$original")
+if [[ ! $line ]]; then
+    printf 'No label %s in %s\n' "$label" "$original" >&2
+    exit 1
+fi
+
+printf '%s:%s\n\n' "$original" "$line"
+nl -ba "$original" | sed -n "${line},$((line + 21))p"
+
+for file in "$c" "$x86"; do
+    if [[ -f $file ]]; then
+        awk -v src="$stem.s:" -v label="$label" '
+            index($0, src) {
+                last = 0
+                rest = substr($0, index($0, src) + length(src))
+                sub(/^[ \t]+/, "", rest)
+                after = substr(rest, length(label) + 1, 1)
+                if (index(rest, label) == 1 && after !~ /[a-zA-Z_0-9]/) {
+                    printf "\n%s:%d\n\n", FILENAME, NR
+                    last = NR + 20
+                }
+            }
+            NR <= last { printf "%6d\t%s\n", NR, $0 }
+        ' "$file"
+    fi
+done

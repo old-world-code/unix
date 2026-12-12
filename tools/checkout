@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+url=$1
+commit=$2
+destination=$3
+
+if [[ ! -e $destination ]]; then
+    echo "Cloning $url at $commit"
+    stage=$(mktemp -d "${destination}.XXXXXXXX")
+    trap 'rm -rf -- "$stage"' EXIT
+    git init --quiet "$stage"
+    git -C "$stage" remote add origin "$url"
+    git -C "$stage" fetch --quiet --depth 1 origin "$commit"
+    git -C "$stage" checkout --quiet --detach "$commit"
+    # Rename the whole checkout so a second make never sees a half clone.
+    mv -nT -- "$stage" "$destination"
+fi
+
+if [[ ! -d $destination/.git ]] ||
+   [[ $(git -C "$destination" rev-parse HEAD) != "$commit" ]]; then
+    printf '%s needs %s. Save your work and check out that commit.\n' "$destination" "$commit" >&2
+    exit 1
+fi

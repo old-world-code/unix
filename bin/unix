@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd -- "$root"
+
+usage() {
+    cat tools/help >&2
+    exit 2
+}
+
+verb=${1:-help}
+case $verb in
+    build|boot|debug|attach)
+        (( $# <= 2 )) || usage
+        if [[ $verb == attach && $# == 1 ]]; then usage; fi
+        target=${2:-c}
+        [[ $target =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || usage
+        exec make --no-print-directory "$verb" "TARGET=$target"
+        ;;
+    show)
+        (( $# == 2 )) || usage
+        [[ $2 =~ ^[a-z][a-z0-9]*(\.s)?(:[.a-zA-Z_0-9]+)?$ ]] || usage
+        exec make --no-print-directory show "AT=$2"
+        ;;
+    targets)
+        (( $# <= 2 )) || usage
+        case ${2:-boot} in
+            build|boot|debug|attach) exec make --no-print-directory targets "VERB=${2:-boot}" ;;
+            *) usage ;;
+        esac
+        ;;
+    source|check|clean|help)
+        (( $# <= 1 )) || usage
+        exec make --no-print-directory "$verb"
+        ;;
+    -h|--help)
+        (( $# == 1 )) || usage
+        exec make --no-print-directory help
+        ;;
+    *) usage ;;
+esac
