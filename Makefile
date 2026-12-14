@@ -75,3 +75,7 @@ attach-x86: build/x86-qemu/unix.elf
 
 include platform/platform.mk
 include tools/pdp7.mk
+
+
+.PHONY: db
+db: ; @cat -- README.md
